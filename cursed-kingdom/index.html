@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CURSED KINGDOM — Vertical Slice</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #07080c; }
+  canvas { display: block; }
+  #game { position: fixed; inset: 0; }
+  .overlay {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 18px; text-align: center;
+    background: rgba(5, 6, 10, 0.82); z-index: 30; color: #e8e4da;
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+  .hidden { display: none !important; }
+  h1 { font-size: clamp(2.2rem, 7vw, 4.5rem); letter-spacing: 0.18em; color: #d9c9a3;
+       text-shadow: 0 0 30px rgba(255, 150, 40, 0.35), 0 4px 18px #000; }
+  h2 { font-size: clamp(1.6rem, 5vw, 3rem); letter-spacing: 0.12em; }
+  .sub { color: #9a8f7a; font-size: 1.02rem; max-width: 640px; line-height: 1.8; padding: 0 18px; }
+  .story { color: #b3a88e; font-size: 0.95rem; max-width: 660px; line-height: 1.9; padding: 0 18px; font-style: italic; }
+  button {
+    font-family: inherit; font-size: 1.15rem; letter-spacing: 0.14em; cursor: pointer;
+    color: #f0e6cf; background: linear-gradient(180deg, #3a2c18, #241a0e);
+    border: 1px solid #8a6a35; border-radius: 4px; padding: 15px 46px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,220,150,0.25);
+    transition: all .15s ease;
+  }
+  button:hover { background: linear-gradient(180deg, #55401f, #332411); transform: translateY(-2px); }
+  .controls { display: grid; grid-template-columns: auto auto; gap: 6px 22px; font-size: 0.92rem;
+              color: #a99c82; text-align: right; }
+  .controls b { color: #dfd2b0; text-align: left; font-weight: normal; }
+  /* HUD */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10;
+         font-family: Georgia, serif; color: #e8e4da; }
+  .bars { position: absolute; top: 22px; left: 24px; display: flex; flex-direction: column; gap: 9px; }
+  .bar { width: min(360px, 42vw); height: 15px; background: rgba(0,0,0,0.62);
+         border: 1px solid #6d5c3c; border-radius: 3px; overflow: hidden;
+         box-shadow: 0 2px 10px rgba(0,0,0,0.55); }
+  .fill { height: 100%; width: 100%; transition: width .12s linear; }
+  #hpFill { background: linear-gradient(180deg, #c2452f, #7e2216); }
+  #stamFill { background: linear-gradient(180deg, #5e9c46, #2e5c22); }
+  .row { display: flex; gap: 10px; align-items: center; font-size: 0.95rem; color: #cbbf9f;
+         text-shadow: 0 2px 6px #000; }
+  #echoes { position: absolute; top: 22px; right: 26px; font-size: 1.25rem; color: #e9d9a8;
+            text-shadow: 0 2px 8px #000; letter-spacing: 0.06em; }
+  #echoes small { color: #9a8f7a; font-size: 0.8rem; display: block; letter-spacing: 0.12em; }
+  #bossbar { position: absolute; bottom: 54px; left: 50%; transform: translateX(-50%);
+             width: min(720px, 82vw); text-align: center; }
+  #bossName { font-size: 1.06rem; letter-spacing: 0.22em; color: #e6d5ae;
+              text-shadow: 0 2px 10px #000; margin-bottom: 7px; }
+  #bossBarOuter { height: 13px; background: rgba(0,0,0,0.7); border: 1px solid #7a5c30;
+                  border-radius: 3px; overflow: hidden; }
+  #bossFill { height: 100%; width: 100%; background: linear-gradient(180deg, #d4862f, #8a4213);
+              transition: width .15s linear; }
+  #prompt { position: absolute; bottom: 110px; left: 50%; transform: translateX(-50%);
+            font-size: 1.02rem; color: #d8cba8; text-shadow: 0 2px 8px #000;
+            background: rgba(0,0,0,0.45); padding: 8px 22px; border-radius: 4px;
+            border: 1px solid rgba(160,130,80,0.35); }
+  #lockHint { position: absolute; top: 24px; left: 50%; transform: translateX(-50%);
+              font-size: 0.92rem; color: #b7a981; text-shadow: 0 2px 8px #000; }
+  #flash { position: fixed; inset: 0; pointer-events: none; z-index: 20;
+           background: radial-gradient(ellipse at center, transparent 45%, rgba(160,10,5,0.55) 100%);
+           opacity: 0; transition: opacity .35s ease; }
+  #died h2 { color: #8e1b12; font-size: clamp(2.4rem, 8vw, 5rem); letter-spacing: 0.28em;
+             text-shadow: 0 0 40px rgba(140,10,5,0.6), 0 6px 24px #000; }
+  #victory h2 { color: #e8c56a; text-shadow: 0 0 40px rgba(230,180,60,0.5), 0 6px 24px #000; }
+  .stats { color: #b3a88e; line-height: 2.1; font-size: 1.05rem; }
+  .lvbtn { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  .lvbtn button { font-size: 0.98rem; padding: 13px 26px; }
+  #lvCost { color: #cbbf9f; font-size: 1.02rem; }
+  .tag { position: absolute; bottom: 20px; right: 24px; font-size: 0.78rem; color: #6b6353;
+         letter-spacing: 0.14em; }
+</style>
+</head>
+<body>
+<div id="game"></div>
+
+<div id="hud" class="hidden">
+  <div class="bars">
+    <div class="bar"><div class="fill" id="hpFill"></div></div>
+    <div class="bar"><div class="fill" id="stamFill"></div></div>
+    <div class="row"><span id="flasks">◆ ◆ ◆</span><span id="lvInfo"></span></div>
+  </div>
+  <div id="echoes"><small>ASHEN ECHOES</small><span id="echoVal">0</span></div>
+  <div id="lockHint" class="hidden">◉ LOCKED — <span id="lockName"></span></div>
+  <div id="bossbar" class="hidden">
+    <div id="bossName">ASH KING · LORD OF CINDERS</div>
+    <div id="bossBarOuter"><div id="bossFill"></div></div>
+  </div>
+  <div id="prompt" class="hidden"></div>
+  <div class="tag">CURSED KINGDOM · VERTICAL SLICE</div>
+</div>
+
+<div id="flash"></div>
+
+<div id="title" class="overlay">
+  <h1>CURSED KINGDOM</h1>
+  <h2 style="color:#8d7a52; font-size:1.1rem; letter-spacing:0.4em;">THE LONG DUSK</h2>
+  <p class="story">Seven hundred years ago the kingdom died in a single night.<br>
+  You awaken in the royal tomb with no memory — only a rusted sword<br>
+  and the mark of the curse upon your chest.</p>
+  <p class="sub">Defeat the <b style="color:#d9c9a3">Ash King</b> beyond the fog gate.</p>
+  <div class="controls">
+    <b>WASD</b><span>Move</span>
+    <b>Mouse</b><span>Look</span>
+    <b>Shift</b><span>Sprint</span>
+    <b>Space</b><span>Dodge roll (i-frames)</span>
+    <b>Left click</b><span>Light attack</span>
+    <b>Right click</b><span>Heavy attack</span>
+    <b>Q</b><span>Lock-on</span>
+    <b>F</b><span>Heal flask</span>
+    <b>E</b><span>Interact / level up at the tomb flame</span>
+  </div>
+  <button id="startBtn">ENTER THE ASH KINGDOM</button>
+</div>
+
+<div id="died" class="overlay hidden">
+  <h2>YOU DIED</h2>
+  <p class="sub">The curse pulls you back to the tomb flame.</p>
+  <button id="respawnBtn">RISE AGAIN</button>
+</div>
+
+<div id="victory" class="overlay hidden">
+  <h2>GREAT ENEMY FELLED</h2>
+  <p class="sub">The Ash King kneels. The fog thins — but the curse endures.<br>
+  (This vertical slice ends here. The full journey spans seven regions…)</p>
+  <p class="stats" id="victoryStats"></p>
+  <button id="continueBtn">CONTINUE EXPLORING</button>
+</div>
+
+<div id="levelup" class="overlay hidden">
+  <h2 style="font-size:1.7rem; letter-spacing:0.28em; color:#d9c9a3;">TOMB FLAME</h2>
+  <p class="sub">Spend Ashen Echoes to grow.</p>
+  <p id="lvCost"></p>
+  <div class="lvbtn">
+    <button data-attr="str">STRENGTH<br><small>+6% damage</small></button>
+    <button data-attr="end">ENDURANCE<br><small>+10 stamina</small></button>
+    <button data-attr="vit">VITALITY<br><small>+30 HP</small></button>
+  </div>
+  <button id="lvClose" style="font-size:0.95rem; padding:10px 30px;">CLOSE</button>
+</div>
+
+<script type="module" src="game.js"></script>
+</body>
+</html>
