@@ -25,6 +25,24 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      # Stable debug keystore so every build is signed with the same key and
+      # updates can be installed over previous versions.
+      - name: Cache debug keystore
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: ck-debug-keystore-v1
+
+      - name: Ensure debug keystore exists
+        run: |
+          if [ ! -f ~/.android/debug.keystore ]; then
+            mkdir -p ~/.android
+            keytool -genkeypair -v -keystore ~/.android/debug.keystore \
+              -storepass android -keypass android -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Cursed Kingdom Debug, O=CK"
+          fi
+
       - name: Build APK
         run: gradle -p android :app:assembleDebug
 
