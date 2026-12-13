@@ -43,3 +43,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# generated video intermediates (rebuilt by output/build_video.sh)
+output/seg/
