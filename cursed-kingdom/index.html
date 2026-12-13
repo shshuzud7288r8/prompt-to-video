@@ -2,104 +2,161 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CURSED KINGDOM — Vertical Slice</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>CURSED KINGDOM</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #07080c; }
   canvas { display: block; }
   #game { position: fixed; inset: 0; }
+  :root {
+    --gold: #d9c9a3; --gold-dim: #8d7a52; --ink: #e8e4da; --panel: rgba(8, 9, 14, 0.88);
+  }
+  body, button, input { font-family: Georgia, 'Times New Roman', serif; }
   .overlay {
     position: fixed; inset: 0; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 18px; text-align: center;
-    background: rgba(5, 6, 10, 0.82); z-index: 30; color: #e8e4da;
-    font-family: Georgia, 'Times New Roman', serif;
+    align-items: center; justify-content: center; gap: 16px; text-align: center;
+    color: var(--ink); z-index: 30;
+    animation: fadeIn .45s ease both;
+  }
+  .veil { background: radial-gradient(ellipse at 50% 38%, rgba(10,10,18,0.42), rgba(4,5,9,0.88) 78%); }
+  .veil-solid { background: rgba(4, 5, 9, 0.93); }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes riseIn { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+  @keyframes glowPulse {
+    0%, 100% { text-shadow: 0 0 26px rgba(255,150,40,0.32), 0 4px 18px #000; }
+    50% { text-shadow: 0 0 52px rgba(255,170,60,0.62), 0 4px 22px #000; }
   }
   .hidden { display: none !important; }
-  h1 { font-size: clamp(2.2rem, 7vw, 4.5rem); letter-spacing: 0.18em; color: #d9c9a3;
-       text-shadow: 0 0 30px rgba(255, 150, 40, 0.35), 0 4px 18px #000; }
-  h2 { font-size: clamp(1.6rem, 5vw, 3rem); letter-spacing: 0.12em; }
-  .sub { color: #9a8f7a; font-size: 1.02rem; max-width: 640px; line-height: 1.8; padding: 0 18px; }
-  .story { color: #b3a88e; font-size: 0.95rem; max-width: 660px; line-height: 1.9; padding: 0 18px; font-style: italic; }
-  button {
-    font-family: inherit; font-size: 1.15rem; letter-spacing: 0.14em; cursor: pointer;
-    color: #f0e6cf; background: linear-gradient(180deg, #3a2c18, #241a0e);
-    border: 1px solid #8a6a35; border-radius: 4px; padding: 15px 46px;
-    box-shadow: 0 6px 24px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,220,150,0.25);
-    transition: all .15s ease;
+
+  h1.logo {
+    font-size: clamp(2.4rem, 8vw, 5.2rem); letter-spacing: 0.22em; color: var(--gold);
+    animation: glowPulse 3.2s ease-in-out infinite, riseIn .8s ease both;
+    padding: 0 12px;
   }
-  button:hover { background: linear-gradient(180deg, #55401f, #332411); transform: translateY(-2px); }
-  .controls { display: grid; grid-template-columns: auto auto; gap: 6px 22px; font-size: 0.92rem;
-              color: #a99c82; text-align: right; }
-  .controls b { color: #dfd2b0; text-align: left; font-weight: normal; }
+  .logo-sub { color: var(--gold-dim); letter-spacing: 0.52em; font-size: clamp(0.75rem, 2.4vw, 1.05rem);
+              animation: riseIn .9s .15s ease both; }
+  .menu-col { display: flex; flex-direction: column; gap: 13px; width: min(340px, 84vw); margin-top: 12px; }
+  .mbtn {
+    font-size: 1.12rem; letter-spacing: 0.22em; cursor: pointer; color: var(--ink);
+    background: linear-gradient(180deg, rgba(58,44,24,0.88), rgba(30,22,12,0.92));
+    border: 1px solid #7c5f31; border-radius: 3px; padding: 15px 20px;
+    box-shadow: 0 6px 22px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,220,150,0.2);
+    transition: all .16s ease; animation: riseIn .7s ease both;
+  }
+  .mbtn:nth-child(1) { animation-delay: .25s; } .mbtn:nth-child(2) { animation-delay: .35s; }
+  .mbtn:nth-child(3) { animation-delay: .45s; } .mbtn:nth-child(4) { animation-delay: .55s; }
+  .mbtn:nth-child(5) { animation-delay: .65s; }
+  .mbtn:hover, .mbtn:focus { background: linear-gradient(180deg, #6b4f24, #3a2a12);
+    transform: translateY(-2px) scale(1.02); border-color: #c8a058; color: #fff4dd; outline: none; }
+  .mbtn:active { transform: scale(0.97); }
+  .mbtn:disabled { opacity: 0.38; cursor: default; transform: none; }
+
+  .story { color: #b3a88e; font-size: clamp(0.95rem, 2.6vw, 1.15rem); line-height: 2.1; font-style: italic;
+           max-width: 660px; padding: 0 20px; animation: riseIn 1s ease both; }
+  .sub { color: #9a8f7a; font-size: 1.02rem; max-width: 640px; line-height: 1.8; padding: 0 18px; }
+
+  /* settings */
+  .panel {
+    background: var(--panel); border: 1px solid #4a3c22; border-radius: 8px;
+    padding: 26px 30px; width: min(480px, 90vw); display: flex; flex-direction: column; gap: 16px;
+    animation: riseIn .4s ease both;
+  }
+  .panel h2 { letter-spacing: 0.3em; color: var(--gold); font-size: 1.35rem; }
+  .srow { display: flex; justify-content: space-between; align-items: center; gap: 14px; color: #cbbf9f; font-size: 1rem; }
+  .srow input[type=range] { width: 55%; accent-color: #c89b4e; }
+  .seg { display: flex; gap: 8px; }
+  .seg button { flex: 1; padding: 8px 10px; font-size: 0.9rem; letter-spacing: 0.12em; cursor: pointer;
+    background: rgba(30,24,14,0.9); color: #cbbf9f; border: 1px solid #5c4826; border-radius: 3px; }
+  .seg button.on { background: #6b4f24; color: #fff4dd; border-color: #c8a058; }
+
   /* HUD */
-  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10;
-         font-family: Georgia, serif; color: #e8e4da; }
-  .bars { position: absolute; top: 22px; left: 24px; display: flex; flex-direction: column; gap: 9px; }
-  .bar { width: min(360px, 42vw); height: 15px; background: rgba(0,0,0,0.62);
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; color: var(--ink); }
+  .bars { position: absolute; top: 20px; left: 22px; display: flex; flex-direction: column; gap: 8px; }
+  .bar { width: min(340px, 44vw); height: 14px; background: rgba(0,0,0,0.6);
          border: 1px solid #6d5c3c; border-radius: 3px; overflow: hidden;
-         box-shadow: 0 2px 10px rgba(0,0,0,0.55); }
+         box-shadow: 0 2px 10px rgba(0,0,0,0.5); }
   .fill { height: 100%; width: 100%; transition: width .12s linear; }
   #hpFill { background: linear-gradient(180deg, #c2452f, #7e2216); }
   #stamFill { background: linear-gradient(180deg, #5e9c46, #2e5c22); }
-  .row { display: flex; gap: 10px; align-items: center; font-size: 0.95rem; color: #cbbf9f;
-         text-shadow: 0 2px 6px #000; }
-  #echoes { position: absolute; top: 22px; right: 26px; font-size: 1.25rem; color: #e9d9a8;
+  #stamFill.low { background: linear-gradient(180deg, #b08a2e, #6e4e14); }
+  .row { display: flex; gap: 10px; align-items: center; font-size: 0.92rem; color: #cbbf9f; text-shadow: 0 2px 6px #000; }
+  #echoes { position: absolute; top: 20px; right: 24px; font-size: 1.22rem; color: #e9d9a8;
             text-shadow: 0 2px 8px #000; letter-spacing: 0.06em; }
-  #echoes small { color: #9a8f7a; font-size: 0.8rem; display: block; letter-spacing: 0.12em; }
-  #bossbar { position: absolute; bottom: 54px; left: 50%; transform: translateX(-50%);
+  #echoes small { color: #9a8f7a; font-size: 0.78rem; display: block; letter-spacing: 0.14em; }
+  #bossbar { position: absolute; bottom: 52px; left: 50%; transform: translateX(-50%);
              width: min(720px, 82vw); text-align: center; }
-  #bossName { font-size: 1.06rem; letter-spacing: 0.22em; color: #e6d5ae;
-              text-shadow: 0 2px 10px #000; margin-bottom: 7px; }
-  #bossBarOuter { height: 13px; background: rgba(0,0,0,0.7); border: 1px solid #7a5c30;
-                  border-radius: 3px; overflow: hidden; }
-  #bossFill { height: 100%; width: 100%; background: linear-gradient(180deg, #d4862f, #8a4213);
-              transition: width .15s linear; }
-  #prompt { position: absolute; bottom: 110px; left: 50%; transform: translateX(-50%);
-            font-size: 1.02rem; color: #d8cba8; text-shadow: 0 2px 8px #000;
-            background: rgba(0,0,0,0.45); padding: 8px 22px; border-radius: 4px;
-            border: 1px solid rgba(160,130,80,0.35); }
-  #lockHint { position: absolute; top: 24px; left: 50%; transform: translateX(-50%);
-              font-size: 0.92rem; color: #b7a981; text-shadow: 0 2px 8px #000; }
+  #bossName { font-size: 1.04rem; letter-spacing: 0.24em; color: #e6d5ae; text-shadow: 0 2px 10px #000; margin-bottom: 7px; }
+  #bossBarOuter { height: 12px; background: rgba(0,0,0,0.7); border: 1px solid #7a5c30; border-radius: 3px; overflow: hidden; }
+  #bossFill { height: 100%; width: 100%; background: linear-gradient(180deg, #d4862f, #8a4213); transition: width .15s linear; }
+  #prompt { position: absolute; bottom: 108px; left: 50%; transform: translateX(-50%); font-size: 1rem;
+            color: #d8cba8; text-shadow: 0 2px 8px #000; background: rgba(0,0,0,0.45);
+            padding: 8px 22px; border-radius: 4px; border: 1px solid rgba(160,130,80,0.35); }
+  #lockHint { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); font-size: 0.9rem;
+              color: #b7a981; text-shadow: 0 2px 8px #000; }
   #flash { position: fixed; inset: 0; pointer-events: none; z-index: 20;
            background: radial-gradient(ellipse at center, transparent 45%, rgba(160,10,5,0.55) 100%);
            opacity: 0; transition: opacity .35s ease; }
+  #vignette { position: fixed; inset: 0; pointer-events: none; z-index: 9;
+              background: radial-gradient(ellipse at center, transparent 55%, rgba(80,5,2,0.5) 100%);
+              opacity: 0; transition: opacity .6s ease; }
+
+  /* boss cinematic banner */
+  #bossIntro { z-index: 25; pointer-events: none; }
+  #bossIntro .bi-name { font-size: clamp(1.7rem, 5.5vw, 2.9rem); letter-spacing: 0.34em; color: #ead9ae;
+    text-shadow: 0 0 34px rgba(220,140,40,0.5), 0 6px 22px #000; animation: riseIn .8s ease both; }
+  #bossIntro .bi-title { color: #9a8f7a; letter-spacing: 0.5em; font-size: clamp(0.8rem, 2.4vw, 1.05rem);
+    animation: riseIn .8s .15s ease both; }
+
   #died h2 { color: #8e1b12; font-size: clamp(2.4rem, 8vw, 5rem); letter-spacing: 0.28em;
-             text-shadow: 0 0 40px rgba(140,10,5,0.6), 0 6px 24px #000; }
+             text-shadow: 0 0 40px rgba(140,10,5,0.6), 0 6px 24px #000; animation: glowPulse 2.2s infinite; }
   #victory h2 { color: #e8c56a; text-shadow: 0 0 40px rgba(230,180,60,0.5), 0 6px 24px #000; }
   .stats { color: #b3a88e; line-height: 2.1; font-size: 1.05rem; }
+
+  /* level up */
   .lvbtn { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
   .lvbtn button { font-size: 0.98rem; padding: 13px 26px; }
-  #lvCost { color: #cbbf9f; font-size: 1.02rem; }
-  .tag { position: absolute; bottom: 20px; right: 24px; font-size: 0.78rem; color: #6b6353;
-         letter-spacing: 0.14em; }
-  /* ---- touch controls (mobile) ---- */
+
+  /* intro */
+  #introLines p { opacity: 0; color: #c9bda0; font-size: clamp(1.05rem, 3vw, 1.35rem);
+                  letter-spacing: 0.12em; line-height: 2.2; font-style: italic;
+                  animation: riseIn 1.4s ease both; }
+  #introLines p:nth-child(1) { animation-delay: .4s; }
+  #introLines p:nth-child(2) { animation-delay: 2.4s; }
+  #introLines p:nth-child(3) { animation-delay: 4.4s; }
+
+  /* touch */
   #touchUI { position: fixed; inset: 0; z-index: 15; pointer-events: none; }
   #joyZone {
-    position: absolute; left: 22px; bottom: 26px; width: 148px; height: 148px;
-    border-radius: 50%; border: 2px solid rgba(217,201,163,0.35);
+    position: absolute; left: 20px; bottom: 22px; width: 142px; height: 142px;
+    border-radius: 50%; border: 2px solid rgba(217,201,163,0.32);
     background: rgba(0,0,0,0.22); pointer-events: auto; touch-action: none;
   }
   #joyKnob {
-    position: absolute; left: 44px; top: 44px; width: 60px; height: 60px; border-radius: 50%;
-    background: rgba(217,201,163,0.42); border: 2px solid rgba(217,201,163,0.6);
-    pointer-events: none;
+    position: absolute; left: 42px; top: 42px; width: 58px; height: 58px; border-radius: 50%;
+    background: rgba(217,201,163,0.42); border: 2px solid rgba(217,201,163,0.6); pointer-events: none;
   }
   .tbtn {
     position: absolute; pointer-events: auto; touch-action: none;
-    width: 66px; height: 66px; border-radius: 50%;
+    width: 62px; height: 62px; border-radius: 50%;
     background: rgba(42,32,18,0.55); border: 2px solid rgba(138,106,53,0.85);
-    color: #ecd9a8; font-size: 25px; display: flex; align-items: center; justify-content: center;
+    color: #ecd9a8; font-size: 23px; display: flex; align-items: center; justify-content: center;
     text-shadow: 0 2px 6px #000;
   }
   .tbtn:active { background: rgba(94,70,32,0.85); transform: scale(0.94); }
-  #btnLight { right: 16px; bottom: 16px; width: 78px; height: 78px; font-size: 30px; }
-  #btnHeavy { right: 106px; bottom: 8px; }
-  #btnRoll  { right: 22px; bottom: 108px; }
-  #btnLock  { right: 116px; bottom: 92px; }
-  #btnHeal  { right: 200px; bottom: 24px; width: 54px; height: 54px; font-size: 21px; }
-  #btnInteract { right: 206px; bottom: 96px; width: 54px; height: 54px; font-size: 20px; }
+  #btnLight { right: 14px; bottom: 14px; width: 76px; height: 76px; font-size: 29px; }
+  #btnHeavy { right: 102px; bottom: 6px; }
+  #btnRoll  { right: 18px; bottom: 104px; }
+  #btnJump  { right: 104px; bottom: 84px; }
+  #btnLock  { right: 186px; bottom: 22px; }
+  #btnHeal  { right: 192px; bottom: 96px; width: 52px; height: 52px; font-size: 20px; }
+  #btnInteract { right: 14px; bottom: 186px; width: 52px; height: 52px; font-size: 19px; }
   @media (min-width: 900px) and (hover: hover) { #touchUI { display: none !important; } }
+
+  .tag { position: absolute; bottom: 18px; right: 22px; font-size: 0.76rem; color: #6b6353; letter-spacing: 0.14em; }
+  .controls-grid { display: grid; grid-template-columns: auto auto; gap: 6px 22px; font-size: 0.92rem;
+                   color: #a99c82; text-align: right; }
+  .controls-grid b { color: #dfd2b0; text-align: left; font-weight: normal; }
 </style>
 </head>
 <body>
@@ -112,72 +169,122 @@
     <div class="row"><span id="flasks">◆ ◆ ◆</span><span id="lvInfo"></span></div>
   </div>
   <div id="echoes"><small>ASHEN ECHOES</small><span id="echoVal">0</span></div>
-  <div id="lockHint" class="hidden">◉ LOCKED — <span id="lockName"></span></div>
+  <div id="lockHint" class="hidden">◉ <span id="lockName"></span></div>
   <div id="bossbar" class="hidden">
-    <div id="bossName">ASH KING · LORD OF CINDERS</div>
+    <div id="bossName"></div>
     <div id="bossBarOuter"><div id="bossFill"></div></div>
   </div>
   <div id="prompt" class="hidden"></div>
-  <div class="tag">CURSED KINGDOM · VERTICAL SLICE</div>
+  <div class="tag">CURSED KINGDOM</div>
 </div>
 
 <div id="flash"></div>
+<div id="vignette"></div>
 
+<!-- ============ MAIN MENU ============ -->
+<div id="menu" class="overlay veil">
+  <h1 class="logo">CURSED KINGDOM</h1>
+  <div class="logo-sub">THE LONG DUSK</div>
+  <div class="menu-col">
+    <button class="mbtn" id="btnNew">NEW GAME</button>
+    <button class="mbtn" id="btnContinue">CONTINUE</button>
+    <button class="mbtn" id="btnLoad">LOAD GAME</button>
+    <button class="mbtn" id="btnSettings">SETTINGS</button>
+  </div>
+  <p class="sub" style="margin-top:10px; font-size:0.86rem;">WASD move · Mouse look · LMB attack · RMB heavy · Space roll · J jump · Q lock · F heal · E interact · ESC pause</p>
+</div>
+
+<!-- ============ SETTINGS ============ -->
+<div id="settings" class="overlay veil-solid hidden">
+  <div class="panel">
+    <h2>SETTINGS</h2>
+    <div class="srow"><span>Music volume</span><input type="range" id="setMusic" min="0" max="1" step="0.05"></div>
+    <div class="srow"><span>Effects volume</span><input type="range" id="setSfx" min="0" max="1" step="0.05"></div>
+    <div class="srow"><span>Camera sensitivity</span><input type="range" id="setSens" min="0.3" max="2" step="0.1"></div>
+    <div class="srow"><span>Quality</span>
+      <div class="seg">
+        <button id="qLow">LOW</button>
+        <button id="qHigh">HIGH</button>
+      </div>
+    </div>
+    <button class="mbtn" id="btnSettingsBack">BACK</button>
+  </div>
+</div>
+
+<!-- ============ LOAD GAME ============ -->
+<div id="loadScreen" class="overlay veil-solid hidden">
+  <div class="panel">
+    <h2>LOAD GAME</h2>
+    <p class="sub" id="saveInfo" style="padding:0; text-align:center;">No save found.</p>
+    <button class="mbtn" id="btnLoadGo">LOAD</button>
+    <button class="mbtn" id="btnLoadDelete">DELETE SAVE</button>
+    <button class="mbtn" id="btnLoadBack">BACK</button>
+  </div>
+</div>
+
+<!-- ============ INTRO ============ -->
+<div id="intro" class="overlay veil-solid hidden">
+  <div id="introLines">
+    <p>Seven hundred years ago, the kingdom died in a single night.</p>
+    <p>You awaken in the royal tomb — no memory, only a rusted sword<br>and the mark of the curse upon your chest.</p>
+    <p>Beyond the fog gate, the Ash King still reigns over the ruins.</p>
+  </div>
+</div>
+
+<!-- ============ PAUSE ============ -->
+<div id="pause" class="overlay veil-solid hidden">
+  <h2 style="letter-spacing:0.4em; color:var(--gold);">PAUSED</h2>
+  <div class="menu-col">
+    <button class="mbtn" id="btnResume">RESUME</button>
+    <button class="mbtn" id="btnPauseSettings">SETTINGS</button>
+    <button class="mbtn" id="btnToMenu">SAVE &amp; QUIT TO MENU</button>
+  </div>
+</div>
+
+<!-- ============ BOSS CINEMATIC ============ -->
+<div id="bossIntro" class="overlay hidden">
+  <div class="bi-name" id="biName"></div>
+  <div class="bi-title" id="biTitle"></div>
+</div>
+
+<!-- ============ DEATH ============ -->
+<div id="died" class="overlay veil-solid hidden">
+  <h2>YOU DIED</h2>
+  <p class="sub">The curse pulls you back to the tomb flame.</p>
+  <button class="mbtn" id="respawnBtn">RISE AGAIN</button>
+</div>
+
+<!-- ============ VICTORY ============ -->
+<div id="victory" class="overlay veil-solid hidden">
+  <h2>GREAT ENEMY FELLED</h2>
+  <p class="sub">The Ash King kneels. The fog dissolves — but the curse endures<br>somewhere deeper in the dark…</p>
+  <p class="stats" id="victoryStats"></p>
+  <button class="mbtn" id="continueBtn">KEEP EXPLORING</button>
+</div>
+
+<!-- ============ LEVEL UP ============ -->
+<div id="levelup" class="overlay veil-solid hidden">
+  <h2 style="font-size:1.7rem; letter-spacing:0.28em; color:var(--gold);">TOMB FLAME</h2>
+  <p class="sub">Spend Ashen Echoes to grow.</p>
+  <p id="lvCost" style="color:#cbbf9f;"></p>
+  <div class="lvbtn">
+    <button class="mbtn" data-attr="str">STRENGTH<br><small>+6% damage</small></button>
+    <button class="mbtn" data-attr="end">ENDURANCE<br><small>+10 stamina</small></button>
+    <button class="mbtn" data-attr="vit">VITALITY<br><small>+30 HP</small></button>
+  </div>
+  <button class="mbtn" id="lvClose" style="font-size:0.95rem; padding:10px 30px;">CLOSE</button>
+</div>
+
+<!-- ============ TOUCH ============ -->
 <div id="touchUI" class="hidden">
   <div id="joyZone"><div id="joyKnob"></div></div>
   <div class="tbtn" id="btnLight">⚔</div>
   <div class="tbtn" id="btnHeavy">✦</div>
   <div class="tbtn" id="btnRoll">↻</div>
+  <div class="tbtn" id="btnJump">⤒</div>
   <div class="tbtn" id="btnLock">◎</div>
   <div class="tbtn" id="btnHeal">✚</div>
   <div class="tbtn" id="btnInteract">✋</div>
-</div>
-
-<div id="title" class="overlay">
-  <h1>CURSED KINGDOM</h1>
-  <h2 style="color:#8d7a52; font-size:1.1rem; letter-spacing:0.4em;">THE LONG DUSK</h2>
-  <p class="story">Seven hundred years ago the kingdom died in a single night.<br>
-  You awaken in the royal tomb with no memory — only a rusted sword<br>
-  and the mark of the curse upon your chest.</p>
-  <p class="sub">Defeat the <b style="color:#d9c9a3">Ash King</b> beyond the fog gate.</p>
-  <div class="controls">
-    <b>WASD</b><span>Move</span>
-    <b>Mouse</b><span>Look</span>
-    <b>Shift</b><span>Sprint</span>
-    <b>Space</b><span>Dodge roll (i-frames)</span>
-    <b>Left click</b><span>Light attack</span>
-    <b>Right click</b><span>Heavy attack</span>
-    <b>Q</b><span>Lock-on</span>
-    <b>F</b><span>Heal flask</span>
-    <b>E</b><span>Interact / level up at the tomb flame</span>
-  </div>
-  <button id="startBtn">ENTER THE ASH KINGDOM</button>
-</div>
-
-<div id="died" class="overlay hidden">
-  <h2>YOU DIED</h2>
-  <p class="sub">The curse pulls you back to the tomb flame.</p>
-  <button id="respawnBtn">RISE AGAIN</button>
-</div>
-
-<div id="victory" class="overlay hidden">
-  <h2>GREAT ENEMY FELLED</h2>
-  <p class="sub">The Ash King kneels. The fog thins — but the curse endures.<br>
-  (This vertical slice ends here. The full journey spans seven regions…)</p>
-  <p class="stats" id="victoryStats"></p>
-  <button id="continueBtn">CONTINUE EXPLORING</button>
-</div>
-
-<div id="levelup" class="overlay hidden">
-  <h2 style="font-size:1.7rem; letter-spacing:0.28em; color:#d9c9a3;">TOMB FLAME</h2>
-  <p class="sub">Spend Ashen Echoes to grow.</p>
-  <p id="lvCost"></p>
-  <div class="lvbtn">
-    <button data-attr="str">STRENGTH<br><small>+6% damage</small></button>
-    <button data-attr="end">ENDURANCE<br><small>+10 stamina</small></button>
-    <button data-attr="vit">VITALITY<br><small>+30 HP</small></button>
-  </div>
-  <button id="lvClose" style="font-size:0.95rem; padding:10px 30px;">CLOSE</button>
 </div>
 
 <script type="module" src="game.js"></script>
