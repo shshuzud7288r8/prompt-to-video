@@ -435,6 +435,17 @@ let camYaw = 0, camPitch = -0.18;
 let lockTarget = null; // {pos, name, ref}
 let lockMarker = null;
 
+/* ============================== TOUCH ============================== */
+const isTouch = navigator.maxTouchPoints > 0 || "ontouchstart" in window;
+let lastTouchTs = 0;
+const touchJoy = { x: 0, y: 0, id: null };
+const touchLook = { id: null, x: 0, y: 0 };
+
+function lockPointer() {
+  if (isTouch) return;
+  try { renderer.domElement.requestPointerLock(); } catch { /* ignore */ }
+}
+
 window.addEventListener("keydown", (e) => {
   if (e.repeat) return;
   keys.add(e.code);
@@ -445,7 +456,7 @@ window.addEventListener("keydown", (e) => {
 });
 window.addEventListener("keyup", (e) => keys.delete(e.code));
 renderer.domElement.addEventListener("click", () => {
-  if (game.state === "PLAYING" && !pointerLocked) renderer.domElement.requestPointerLock();
+  if (game.state === "PLAYING" && !pointerLocked) lockPointer();
 });
 document.addEventListener("pointerlockchange", () => {
   pointerLocked = document.pointerLockElement === renderer.domElement;
@@ -456,6 +467,7 @@ window.addEventListener("mousemove", (e) => {
 });
 window.addEventListener("mousedown", (e) => {
   if (game.state !== "PLAYING" || !pointerLocked) return;
+  if (Date.now() - lastTouchTs < 700) return; // ignore synthetic mouse after taps
   if (e.button === 0) tryAttack(false);
   if (e.button === 2) tryAttack(true);
 });
@@ -615,6 +627,11 @@ function moveDir() {
   if (keys.has("KeyS") || keys.has("ArrowDown")) d.sub(fwd);
   if (keys.has("KeyD") || keys.has("ArrowRight")) d.add(right);
   if (keys.has("KeyA") || keys.has("ArrowLeft")) d.sub(right);
+  // touch joystick (push up = forward)
+  if (touchJoy.x !== 0 || touchJoy.y !== 0) {
+    d.add(fwd.clone().multiplyScalar(-touchJoy.y));
+    d.add(right.clone().multiplyScalar(touchJoy.x));
+  }
   return d;
 }
 
@@ -664,7 +681,7 @@ $("startBtn").addEventListener("click", () => {
   AudioSys.init();
   setState("PLAYING");
   game.startedAt = game.time;
-  renderer.domElement.requestPointerLock();
+  lockPointer();
 });
 $("respawnBtn").addEventListener("click", () => {
   player.hp = player.hpMax;
@@ -693,12 +710,91 @@ $("respawnBtn").addEventListener("click", () => {
     gate.visible = true;
   }
   setState("PLAYING");
-  renderer.domElement.requestPointerLock();
+  lockPointer();
 });
 $("continueBtn").addEventListener("click", () => {
   setState("PLAYING");
-  renderer.domElement.requestPointerLock();
+  lockPointer();
 });
+
+/* ---- touch bindings ---- */
+if (isTouch) {
+  $("touchUI").classList.remove("hidden");
+  const joyZone = $("joyZone");
+  const joyKnob = $("joyKnob");
+
+  const updateJoy = (t) => {
+    const r = joyZone.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    let dx = t.clientX - cx, dy = t.clientY - cy;
+    const max = r.width / 2;
+    const len = Math.hypot(dx, dy);
+    if (len > max) { dx = (dx / len) * max; dy = (dy / len) * max; }
+    touchJoy.x = dx / max;
+    touchJoy.y = dy / max;
+    joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  };
+
+  joyZone.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    lastTouchTs = Date.now();
+    if (touchJoy.id === null) {
+      const t = e.changedTouches[0];
+      touchJoy.id = t.identifier;
+      updateJoy(t);
+    }
+  }, { passive: false });
+
+  window.addEventListener("touchmove", (e) => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === touchJoy.id) updateJoy(t);
+      else if (t.identifier === touchLook.id) {
+        mouseDx += (t.clientX - touchLook.x) * 1.35;
+        mouseDy += (t.clientY - touchLook.y) * 1.35;
+        touchLook.x = t.clientX;
+        touchLook.y = t.clientY;
+      }
+    }
+  }, { passive: true });
+
+  const endTouch = (e) => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === touchJoy.id) {
+        touchJoy.id = null; touchJoy.x = 0; touchJoy.y = 0;
+        joyKnob.style.transform = "translate(0px, 0px)";
+      }
+      if (t.identifier === touchLook.id) touchLook.id = null;
+    }
+  };
+  window.addEventListener("touchend", endTouch);
+  window.addEventListener("touchcancel", endTouch);
+
+  // camera drag on the play surface
+  renderer.domElement.addEventListener("touchstart", (e) => {
+    lastTouchTs = Date.now();
+    if (touchLook.id === null) {
+      const t = e.changedTouches[0];
+      touchLook.id = t.identifier;
+      touchLook.x = t.clientX;
+      touchLook.y = t.clientY;
+    }
+  }, { passive: true });
+
+  const bindBtn = (id, fn) => {
+    $(id).addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      lastTouchTs = Date.now();
+      fn();
+    }, { passive: false });
+  };
+  bindBtn("btnLight", () => tryAttack(false));
+  bindBtn("btnHeavy", () => tryAttack(true));
+  bindBtn("btnRoll", tryRoll);
+  bindBtn("btnLock", toggleLock);
+  bindBtn("btnHeal", useFlask);
+  bindBtn("btnInteract", interact);
+}
 
 /* ============================== BOSS AI ============================== */
 function bossAttack(name, telegraph, fn) {
@@ -1034,7 +1130,8 @@ function updatePlayer(dt) {
       while (dy > Math.PI) dy -= Math.PI * 2;
       while (dy < -Math.PI) dy += Math.PI * 2;
       player.facing += dy * Math.min(1, dt * 11);
-      const sprinting = (keys.has("ShiftLeft") || keys.has("ShiftRight")) && player.stam > 2;
+      const joyMag = Math.hypot(touchJoy.x, touchJoy.y);
+      const sprinting = ((keys.has("ShiftLeft") || keys.has("ShiftRight")) || joyMag > 0.92) && player.stam > 2;
       const speed = sprinting ? 8.6 : 5.2;
       if (sprinting) {
         player.stam = Math.max(0, player.stam - dt * 14);

@@ -46,3 +46,6 @@ next-env.d.ts
 
 # generated video intermediates (rebuilt by output/build_video.sh)
 output/seg/
+
+# generated at build time (game asset copied into the Android app)
+android/app/src/main/assets/

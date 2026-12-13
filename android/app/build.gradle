@@ -1,0 +1,35 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.cursedkingdom.game'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.cursedkingdom.game"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// Bundle the self-contained game build as the WebView's start page.
+tasks.register('copyGameAsset', Copy) {
+    from "$rootDir/../cursed-kingdom/CursedKingdom.html"
+    into 'src/main/assets'
+    rename { 'index.html' }
+}
+preBuild.dependsOn 'copyGameAsset'
